@@ -1,3 +1,16 @@
+/* Google Analytics 4: Swiss Psikoloji */
+(function(){
+  var measurementId = 'G-2VXT9XC4H1';
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
+  window.gtag('js', new Date());
+  window.gtag('config', measurementId);
+  var gaScript = document.createElement('script');
+  gaScript.async = true;
+  gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+  document.head.appendChild(gaScript);
+})();
+
 
 (function(){
   var menuButton=document.querySelector('.menu-toggle');
