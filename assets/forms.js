@@ -23,41 +23,55 @@ var year=document.getElementById('year');if(year)year.textContent=new Date().get
   if(!form.reportValidity())return;
   submitting=true;
 
-  // Give immediate feedback while the email service processes the request.
   if(status){
-   status.textContent='Talebiniz alındı. Gönderim işlemi arka planda devam ediyor; lütfen bekleyin.';
-   status.setAttribute('aria-live','assertive');
+   status.textContent='Gönderim başlatıldı. Talebiniz e-posta adresimize iletiliyor…';
+   status.setAttribute('aria-live','polite');
   }
   if(button){
    button.disabled=true;
    button.setAttribute('aria-busy','true');
-   button.textContent='Gönderim sürüyor…';
+   button.textContent='Gönderiliyor…';
   }
 
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),20000);
   try{
-   const endpoint=form.action.replace('https://formsubmit.co/','https://formsubmit.co/ajax/');
+   const endpoint='https://formsubmit.co/ajax/ihorasan@swisspsikoloji.com';
    const response=await fetch(endpoint,{
     method:'POST',
     body:new FormData(form),
-    headers:{'Accept':'application/json'}
+    headers:{'Accept':'application/json'},
+    signal:controller.signal
    });
-   const result=await response.json();
-   if(!response.ok||!result.success)throw new Error(result.message||'Gönderim doğrulanamadı.');
+   let result;
+   try{result=await response.json();}
+   catch(parseError){throw new Error('E-posta hizmetinden geçerli bir yanıt alınamadı.');}
 
-   if(status)status.textContent='Talebiniz başarıyla gönderildi. En kısa sürede sizinle iletişime geçeceğiz. Bu talep, randevunun kesinleştiği anlamına gelmez.';
+   // FormSubmit may return success as the string "true"/"false".
+   const accepted=String(result.success).toLowerCase()==='true';
+   if(!response.ok||!accepted){
+    throw new Error(result.message||'FormSubmit talebi kabul etmedi.');
+   }
+
+   if(status)status.textContent='Talebiniz gönderildi. En kısa sürede sizinle iletişime geçeceğiz. Bu mesaj randevunun kesinleştiği anlamına gelmez.';
    if(button){
     button.textContent='Talebiniz Gönderildi ✓';
     button.removeAttribute('aria-busy');
    }
    form.reset();
   }catch(error){
+   const timedOut=error&&error.name==='AbortError';
+   if(status)status.textContent=timedOut
+    ?'E-posta hizmetinden 20 saniye içinde yanıt alınamadı. Talebinizin ulaştığı doğrulanamadı. Lütfen tekrar göndermeden önce WhatsApp üzerinden bize ulaşın.'
+    :'Gönderim başarısız: '+(error&&error.message?error.message:'Bağlantı hatası')+' Lütfen tekrar deneyin veya WhatsApp üzerinden bize ulaşın.';
    submitting=false;
-   if(status)status.textContent='Talebiniz şu anda gönderilemedi. Lütfen yeniden deneyin veya WhatsApp üzerinden bize ulaşın.';
    if(button){
     button.disabled=false;
     button.removeAttribute('aria-busy');
     button.innerHTML=originalButtonText;
    }
+  }finally{
+   clearTimeout(timeout);
   }
  });
 })();
