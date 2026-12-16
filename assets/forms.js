@@ -14,45 +14,21 @@ var year=document.getElementById('year');if(year)year.textContent=new Date().get
 
  const status=document.getElementById('formStatus');
  const button=form.querySelector('button[type="submit"]');
- const originalButtonText=button?button.innerHTML:'Randevu Talebi Gönder';
  let submitting=false;
 
  form.addEventListener('submit',function(event){
-  event.preventDefault();
-  if(submitting)return;
-  if(!form.reportValidity())return;
+  if(submitting){event.preventDefault();return;}
+  if(!form.reportValidity()){event.preventDefault();return;}
   submitting=true;
-
-  // Immediate, calm confirmation in the interface; delivery is still checked below.
   if(status){
    status.textContent='Talebiniz gönderildi. En kısa sürede sizinle iletişime geçeceğiz. Bu mesaj randevunun kesinleştiği anlamına gelmez.';
    status.setAttribute('aria-live','polite');
   }
   if(button){
-   button.disabled=true;
    button.textContent='Talebiniz Gönderildi ✓';
-   button.removeAttribute('aria-busy');
+   button.disabled=true;
   }
-
-  const payload=new FormData(form);
-  fetch('https://formsubmit.co/ajax/ihorasan@swisspsikoloji.com',{
-   method:'POST',
-   body:payload,
-   headers:{'Accept':'application/json'}
-  }).then(async function(response){
-   let result={};
-   try{result=await response.json();}catch(e){}
-   if(!response.ok||String(result.success).toLowerCase()!=='true'){
-    throw new Error(result.message||'Gönderim hizmeti talebi onaylamadı.');
-   }
-   form.reset();
-  }).catch(function(error){
-   submitting=false;
-   if(status)status.textContent='Gönderim tamamlanamadı. Lütfen yeniden deneyin veya WhatsApp üzerinden bize ulaşın.';
-   if(button){
-    button.disabled=false;
-    button.innerHTML=originalButtonText;
-   }
-  });
+  // Let the browser perform a standard HTML POST to FormSubmit in the hidden iframe.
+  // This avoids cross-origin fetch/CORS issues and keeps the visitor on the page.
  });
 })();
